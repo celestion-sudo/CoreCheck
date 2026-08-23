@@ -6,9 +6,8 @@ A powerful, open-source vulnerability scanner for Linux systems.
 Performs deep analysis of binaries, configurations, and system components
 to identify security flaws with detailed remediation guidance.
 
-Author: Your Name
+Author: Celestion
 License: MIT
-Repository: https://github.com/yourusername/vulnscanx
 """
 
 import os
