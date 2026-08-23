@@ -1,58 +1,112 @@
-# VulnScanX
+# CoreCheck
 
-VulnScanX is a local, open-source Linux security scanner for ELF binaries, configuration files, source code, and host hardening. It uses only the Python standard library at runtime and produces console, JSON, HTML, and SARIF reports.
+CoreCheck is a free Linux security scanner. It checks source code, programs, project dependencies, Docker files, and system settings.
 
-> Use only on systems and code you own or are authorized to assess. VulnScanX is an audit tool, not an exploitation framework.
+Use it only on computers, networks, and code that you own or are allowed to test.
 
-## Quick start
+## Download
+
+Open a terminal and run:
+
+```bash
+git clone https://github.com/celestion-sudo/CoreCheck.git
+cd CoreCheck
+```
+
+CoreCheck needs Python 3.8 or newer. For binary checks, install `binutils`:
+
+```bash
+# Ubuntu or Debian
+sudo apt install python3 binutils
+```
+
+You can run CoreCheck directly. An optional install adds the `vulnscanx` command:
 
 ```bash
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install -e .
-vulnscanx --help
+python3 -m pip install -e .
 ```
 
-System packages: Python 3.8+ and `binutils` (`readelf`, `objdump`, and `strings`) for binary analysis. Optional host checks use Linux tools such as `sysctl`, `ss`, `find`, `iptables`, and `systemctl`.
+## Quick start
 
-## Usage
+Scan the current project:
 
 ```bash
-vulnscanx .
-vulnscanx --engines source vulnscanx-test-sample.c
-vulnscanx --engines binary /usr/bin/ssh
-vulnscanx -f json -o results.json .
-vulnscanx -f sarif -o results.sarif .
-vulnscanx --system
-vulnscanx --dependencies -f json -o dependency-results.json .
-vulnscanx --dataflow vulnscanx-test-sample.c
-vulnscanx --container .
-vulnscanx --network --network-target 127.0.0.1 --ports 22,80,443
+python3 vulnscanx.py .
 ```
 
-The process exits `0` when no high-severity finding exists, `1` when high findings exist, and `2` when critical findings exist. Logs go to stderr so report stdout can be piped safely.
+Scan the included intentionally unsafe sample:
 
-## Engines
+```bash
+python3 vulnscanx.py --engines source vulnscanx-test-sample.c
+```
 
-- **Binary:** ELF type, NX, PIE, RELRO, stack canaries, FORTIFY_SOURCE, RPATH/RUNPATH, dangerous symbols, embedded secrets, and SUID/SGID bits.
-- **Configuration:** SSH, Nginx, Apache, database, environment, and common config files; weak settings, secrets, backups, and permissions.
-- **Source:** Pattern-based checks across C/C++, Python, Go, Rust, JavaScript, PHP, and shell for dangerous APIs, injection risks, unsafe deserialization, weak cryptography, and secrets.
-- **System:** Linux kernel hardening, critical file permissions, insecure listeners, firewall visibility, account configuration, sudo, and audit logging.
-- **Dependency:** Parses `requirements.txt`, `package.json`, `go.mod`, and `Cargo.lock`, then optionally queries OSV for known vulnerabilities and CVE aliases. Dependency checks skip `.git`, virtual environments, vendored code, and build output.
-- **Network:** Performs bounded TCP connect checks against an explicitly supplied host and port list. It does not exploit services, fingerprint beyond the port/service name, or scan remote hosts by default.
-- **Container:** Reviews Dockerfiles and local Docker image metadata for root execution, floating tags, remote build scripts, remote `ADD`, and build-time secrets. It never starts a container.
-- **Data flow:** Uses Python AST analysis and conservative C/C++ propagation to identify common untrusted input reaching execution and memory-sensitive sinks.
+The sample is for testing the scanner. Do not use it as real application code.
 
-Findings include severity, evidence, remediation, CWE, CVSS metadata, and advisory references where available. Dependency database access is opt-in because it requires network access; without `--dependencies`, manifests are discovered but no external request is made. Static checks are deliberately conservative pattern checks and should be reviewed by an engineer.
+## Common scans
 
-## Development
+```bash
+# Source code
+python3 vulnscanx.py --engines source ./my-project
+
+# ELF binary security settings
+python3 vulnscanx.py --engines binary /usr/bin/ssh
+
+# Known dependency vulnerabilities and CVEs
+python3 vulnscanx.py --dependencies ./my-project
+
+# Linux system settings (usually needs sudo)
+sudo python3 vulnscanx.py --system
+
+# Dockerfile or local Docker image
+python3 vulnscanx.py --container Dockerfile
+python3 vulnscanx.py --container ubuntu:latest
+
+# Tainted input reaching dangerous functions
+python3 vulnscanx.py --dataflow ./my-project
+
+# TCP ports on a host you are authorized to test
+python3 vulnscanx.py --network --network-target 127.0.0.1 --ports 22,80,443
+```
+
+## Save a report
+
+```bash
+python3 vulnscanx.py -f json -o results.json .
+python3 vulnscanx.py -f html -o results.html .
+python3 vulnscanx.py -f sarif -o results.sarif .
+```
+
+JSON is useful for scripts, HTML is easy to read in a browser, and SARIF can be uploaded to GitHub Code Scanning. Logs go to the terminal while reports stay clean.
+
+## What it checks
+
+- **Source code:** C/C++, Python, Go, Rust, JavaScript, PHP, and shell patterns such as unsafe functions, command injection, weak cryptography, and hardcoded secrets.
+- **Binaries:** NX, PIE, RELRO, stack canaries, FORTIFY_SOURCE, dangerous symbols, library paths, secrets, and SUID/SGID bits.
+- **Dependencies:** `requirements.txt`, `package.json`, `go.mod`, and `Cargo.lock` through the OSV vulnerability database. Network access is used only with `--dependencies`.
+- **Configuration:** SSH, Nginx, Apache, database, `.env`, YAML, JSON, and common configuration files.
+- **Containers:** Dockerfile and local image settings such as root users, floating tags, remote scripts, and build secrets. Containers are never started.
+- **System:** Linux kernel hardening, permissions, insecure services, firewall visibility, sudo, accounts, and audit logging.
+
+Findings include severity, evidence, remediation, and available CWE, CVSS, and advisory references. Static checks are conservative and should be reviewed by a security engineer.
+
+## Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| `0` | No high or critical findings |
+| `1` | High-severity findings found |
+| `2` | Critical findings found |
+
+## Test the project
 
 ```bash
 make lint
 make test
 ```
 
-GitHub Actions validates the source scan and JSON/SARIF output. Contributions should include a regression test for new detection behavior. See [CONTRIBUTING.md](CONTRIBUTING.md).
+GitHub Actions runs these checks automatically. See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines.
 
 ## License
 
