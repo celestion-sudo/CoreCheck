@@ -1,0 +1,29 @@
+name: VulnScanX self-check
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Run tests
+        run: python -m unittest discover -s tests -v
+      - name: Validate JSON and SARIF reports
+        run: |
+          set +e
+          python vulnscanx.py --engines source -f json vulnscanx-test-sample.c > results.json
+          status=$?
+          set -e
+          test "$status" -eq 2
+          python -c "import json; json.load(open('results.json'))"
+          python vulnscanx.py --engines source -f sarif vulnscanx-test-sample.c > results.sarif || test $? -eq 2
+          python -c "import json; json.load(open('results.sarif'))"

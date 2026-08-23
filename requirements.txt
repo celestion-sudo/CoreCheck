@@ -1,0 +1,2 @@
+# VulnScanX uses only the Python standard library at runtime.
+# Development dependencies are intentionally kept separate.

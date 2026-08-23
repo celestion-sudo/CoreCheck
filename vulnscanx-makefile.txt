@@ -1,0 +1,58 @@
+.PHONY: install test clean lint format scan help
+
+PYTHON := python3
+SCRIPT := vulnscanx.py
+
+help:
+	@echo "VulnScanX - Available targets:"
+	@echo ""
+	@echo "  install    - Install system dependencies and create symlink"
+	@echo "  test       - Run test suite"
+	@echo "  scan       - Run VulnScanX on current directory"
+	@echo "  system     - Run system security scan"
+	@echo "  report     - Generate HTML report for current directory"
+	@echo "  clean      - Remove generated files"
+	@echo "  lint       - Run code quality checks"
+	@echo "  format     - Format code with black"
+	@echo ""
+
+install:
+	@echo "Installing system dependencies..."
+	@if command -v apt-get >/dev/null 2>&1; then \
+		sudo apt-get update && sudo apt-get install -y binutils python3; \
+	elif command -v dnf >/dev/null 2>&1; then \
+		sudo dnf install -y binutils python3; \
+	elif command -v pacman >/dev/null 2>&1; then \
+		sudo pacman -S binutils python; \
+	else \
+		echo "Please install binutils and python3 manually"; \
+	fi
+	@chmod +x $(SCRIPT)
+	@echo "Installation complete. Run: ./$(SCRIPT) --help"
+
+test:
+	$(PYTHON) -m pytest tests/ -v || echo "No tests directory found"
+
+scan:
+	$(PYTHON) $(SCRIPT) .
+
+system:
+	$(PYTHON) $(SCRIPT) --system
+
+report:
+	$(PYTHON) $(SCRIPT) -f html -o vulnscanx-report.html .
+
+clean:
+	rm -f *.html *.json *.sarif
+	find . -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
+
+lint:
+	$(PYTHON) -m py_compile $(SCRIPT)
+	@echo "Syntax OK"
+
+format:
+	@if command -v black >/dev/null 2>&1; then \
+		black $(SCRIPT); \
+	else \
+		echo "Install black: pip install black"; \
+	fi

@@ -1,0 +1,55 @@
+name: VulnScanX Security Scan
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+  schedule:
+    - cron: '0 0 * * 0'  # Weekly scan
+
+jobs:
+  scan:
+    name: Security Scan
+    runs-on: ubuntu-latest
+    permissions:
+      security-events: write
+      actions: read
+      contents: read
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+
+    - name: Install dependencies
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y binutils
+
+    - name: Run VulnScanX on source
+      run: |
+        python3 vulnscanx.py -f sarif -o vulnscanx-results.sarif .
+
+    - name: Run VulnScanX on system (self-test)
+      run: |
+        sudo python3 vulnscanx.py --system -f json -o system-scan.json || true
+
+    - name: Upload SARIF to GitHub Security tab
+      uses: github/codeql-action/upload-sarif@v3
+      if: always()
+      with:
+        sarif_file: vulnscanx-results.sarif
+
+    - name: Upload artifacts
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: scan-results
+        path: |
+          vulnscanx-results.sarif
+          system-scan.json

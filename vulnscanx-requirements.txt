@@ -1,0 +1,12 @@
+# VulnScanX has no external Python dependencies!
+# It uses only the Python standard library.
+# 
+# However, for best results, ensure these system tools are installed:
+#   - readelf (from binutils)
+#   - objdump (from binutils)
+#   - strings (from binutils)
+#   - sysctl
+#   - ss or netstat
+#   - find
+#   - iptables
+#   - systemctl
